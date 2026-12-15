@@ -7,7 +7,20 @@
     <description>Blog de José R Sosa
 </description>
     <generator>Distill</generator>
-    <lastBuildDate>Wed, 03 Jun 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Sun, 13 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <item>
+      <title>Controlando el Mould King 6.0 module desde Python</title>
+      <dc:creator>José R Sosa</dc:creator>
+      <link>https://josersosa.github.io/personalweb/posts/2026-12-14-controlando-el-mould-king-60-module-desde-python</link>
+      <description>Mould King 6.0 module (modelo M-0019) es una bateria de litio recargable e inalambrica que soporta motores de tipo Power Function de Lego. Lo que tiene de espacial es que dispone de 6 canales que puede manejar simultaneamente, lo cual podría ser útil para controlar nuetros robots. por eso mi objetivo es contruir un controlador para python.</description>
+      <category>Robótica</category>
+      <category>Lego</category>
+      <category>Python</category>
+      <category>Bluetooth</category>
+      <guid>https://josersosa.github.io/personalweb/posts/2026-12-14-controlando-el-mould-king-60-module-desde-python</guid>
+      <pubDate>Sun, 13 Dec 2026 00:00:00 +0000</pubDate>
+      <media:content url="https://josersosa.github.io/personalweb/posts/2026-12-14-controlando-el-mould-king-60-module-desde-python/../../images/producto-mk6-caja-modulo-mando.png" medium="image" type="image/png" width="809" height="558"/>
+    </item>
     <item>
       <title>Instalación OpenCode en RStudio</title>
       <dc:creator>José R Sosa</dc:creator>

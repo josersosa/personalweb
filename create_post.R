@@ -87,10 +87,10 @@ knitr::include_graphics("images/gradio_01.png")
 # ```
 
 # o con fecha:
-distill::create_post(title = "Instalación OpenCode en RStudio",
+distill::create_post(title = "Controlando el Mould King 6.0 module desde Python",
                      author = "José R Sosa",
-                     date = "2026-06-2",
+                     date = "2026-12-13",
                      date_prefix = TRUE,
-                     draft = TRUE)
+                     draft = FALSE)
 rmarkdown::render_site(input = here::here())
 

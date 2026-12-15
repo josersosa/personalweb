@@ -20,7 +20,7 @@ categories:
   - RStudio
   - OpenCode
 preview: ../../images/Opencode-RStudio_tn.png
-draft: FALSE
+draft: false
 ---
 
 
@@ -41,10 +41,13 @@ Para poder instalar Opencode en el contenedor de RStudio, debemos primero instal
 - npm
 
 
-Para esto entraremos en el contenedor como root:
+Para esto entraremos en el contenedor como root e instalamos node (que incluye npm) pero desintalamos antes dependencias que generan conflictos:
 ```bash
 docker exec -it ml-studio /bin/bash
-apt-get update 
+apt-get update
+sudo apt-get install apt-utils
+sudo apt-get remove -y libnode-dev
+sudo apt-get --fix-broken install -y
 curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -
 sudo apt-get install -y nodejs
 node -v
