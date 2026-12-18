@@ -1,0 +1,21 @@
+---
+title: "Controlando el Mould King 6.0 module desde Python"
+description: |
+  A short description of the post.
+author: José R Sosa
+date: 2026-12-13
+output:
+  distill::distill_article:
+    self_contained: false
+---
+
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+```
+
+Distill is a publication format for scientific and technical writing, native to the web.
+
+Learn more about using Distill at <https://rstudio.github.io/distill>.
+
+

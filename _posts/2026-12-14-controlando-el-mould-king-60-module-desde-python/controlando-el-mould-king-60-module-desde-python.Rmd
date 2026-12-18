@@ -152,6 +152,14 @@ Cuando lo tenga montado, volvere con las medidas del banco de pruebas: umbral de
 Si estas jugando con el mismo modulo, el codigo y la documentacion técnica estan enlazados al final. Y si encuentras una revision del receptor que se comporte distinto, escribeme: es justo el tipo de dato que falta.
 
 - [Repositorio del proyecto](https://github.com/josersosa/pyMK-6.0-mod)
-  
+
+## Referencias del artículo  
+
+- [documento MouldKing/MK6.0.md](https://github.com/J0EK3R/bluetooth-protocols)
+- [analizador Wireshark y captura real_android.pcapng](https://github.com/J0EK3R/brickcontroller2-dissector)
+- [app original](https://github.com/imurvai/brickcontroller2)
+- [emisor en Linux](https://github.com/J0EK3R/mkconnect-python)
+- [emisor para ESP32](https://github.com/pink0D/MouldKingino)
+- [firmware para micro:bit V2](https://github.com/J0EK3R/pxt-bleadv-m0uld-k1ng-6-0)
 
 
