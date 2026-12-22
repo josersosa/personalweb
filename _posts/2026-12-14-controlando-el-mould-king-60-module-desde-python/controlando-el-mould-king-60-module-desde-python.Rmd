@@ -31,6 +31,18 @@ knitr::opts_chunk$set(echo = FALSE)
 
 Tengo un receptor Mould King de seis canales, un mando de 2.4 GHz y una idea simple: controlar los 6 motores desde el computador. Lo normal sería buscar una libreria de Bluetooth, conectarse y enviar los comandos, pero esto no funcionó. Y el motivo es mas interesante que el problema: el receptor no se conecta a nada, hay que simplemente emitir.
 
+<aside>
+
+| | |
+| --- | --- |
+| **Arnés** | opencode 1.19.5 |
+| **Modelo** | DeepSeek V4.1 Flash |
+| **Lenguaje** | Python 3.11.2 |
+| **Sistema operativo** | Debian 12 bookworm |
+| **Infraestructura** | aarch64, Radxa Rock 5T |
+
+</aside>
+
 ### El problema
 
 El modulo se entiene con su mando a distancia y con la aplicacion del movil,pero no encontre librerías disponible que me permitieran manejarlo desde un PC o un Raspberry Pi. Para un robot de verdad eso es poco: quiero control de velocidad, lectura de sensores, una logica de control en Python y la posibilidad de integrarlo con modelos de IA.

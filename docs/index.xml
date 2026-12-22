@@ -7,7 +7,22 @@
     <description>Blog de José R Sosa
 </description>
     <generator>Distill</generator>
-    <lastBuildDate>Sun, 13 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <lastBuildDate>Wed, 23 Dec 2026 00:00:00 +0000</lastBuildDate>
+    <item>
+      <title>De un controlador en Python a un agente de IA: un servidor MCP para el Mould King 6.0</title>
+      <dc:creator>José R Sosa</dc:creator>
+      <link>https://josersosa.github.io/personalweb/posts/2026-12-22-de-un-controlador-en-python-a-un-agente-de-ia-un-servidor-mcp-para-el-mould-king-60</link>
+      <description>En el post anterior vimos el controlador en Python que construia las tramas para el receptor Mould King 6.0 y las lanzaba por un socket HCI en Linux. La idea era poder contruir robots programado en Python. Ahora el proposito es dejar que un agente de IA como opencode, Hermes o cualquier cliente compatible con MCP pueda pedirle cosas al robot.</description>
+      <category>Python</category>
+      <category>Robotic</category>
+      <category>GenAI</category>
+      <category>Agentic AI</category>
+      <category>MCP</category>
+      <category>HomeLab</category>
+      <guid>https://josersosa.github.io/personalweb/posts/2026-12-22-de-un-controlador-en-python-a-un-agente-de-ia-un-servidor-mcp-para-el-mould-king-60</guid>
+      <pubDate>Wed, 23 Dec 2026 00:00:00 +0000</pubDate>
+      <media:content url="https://josersosa.github.io/personalweb/posts/2026-12-22-de-un-controlador-en-python-a-un-agente-de-ia-un-servidor-mcp-para-el-mould-king-60/../../images/simulacion-dalton.png" medium="image" type="image/png" width="1248" height="768"/>
+    </item>
     <item>
       <title>Controlando el Mould King 6.0 module desde Python</title>
       <dc:creator>José R Sosa</dc:creator>

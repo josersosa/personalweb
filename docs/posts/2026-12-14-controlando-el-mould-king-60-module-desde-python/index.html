@@ -483,8 +483,8 @@ d-title {
 </style>
 
 <script src="../../site_libs/jquery-3.6.0/jquery-3.6.0.min.js"></script>
-<link href="../../site_libs/font-awesome-6.2.1/css/all.min.css" rel="stylesheet"/>
-<link href="../../site_libs/font-awesome-6.2.1/css/v4-shims.min.css" rel="stylesheet"/>
+<link href="../../site_libs/font-awesome-6.5.2/css/all.min.css" rel="stylesheet"/>
+<link href="../../site_libs/font-awesome-6.5.2/css/v4-shims.min.css" rel="stylesheet"/>
 <script src="../../site_libs/headroom-0.9.4/headroom.min.js"></script>
 <!--/radix_placeholder_navigation_in_header-->
   <!--radix_placeholder_distill-->
@@ -2288,6 +2288,32 @@ Recursos
 </div>
 <h2 id="dispositivo-de-control-por-bluetooth-que-no-se-conecta">Dispositivo de control por Bluetooth que no se conecta</h2>
 <p>Tengo un receptor Mould King de seis canales, un mando de 2.4 GHz y una idea simple: controlar los 6 motores desde el computador. Lo normal sería buscar una libreria de Bluetooth, conectarse y enviar los comandos, pero esto no funcionó. Y el motivo es mas interesante que el problema: el receptor no se conecta a nada, hay que simplemente emitir.</p>
+<aside>
+<table>
+<tbody>
+<tr class="odd">
+<td><strong>Arnés</strong></td>
+<td>opencode 1.19.5</td>
+</tr>
+<tr class="even">
+<td><strong>Modelo</strong></td>
+<td>DeepSeek V4.1 Flash</td>
+</tr>
+<tr class="odd">
+<td><strong>Lenguaje</strong></td>
+<td>Python 3.11.2</td>
+</tr>
+<tr class="even">
+<td><strong>Sistema operativo</strong></td>
+<td>Debian 12 bookworm</td>
+</tr>
+<tr class="odd">
+<td><strong>Infraestructura</strong></td>
+<td>aarch64, Radxa Rock 5T</td>
+</tr>
+</tbody>
+</table>
+</aside>
 <h3 id="el-problema">El problema</h3>
 <p>El modulo se entiene con su mando a distancia y con la aplicacion del movil,pero no encontre librerías disponible que me permitieran manejarlo desde un PC o un Raspberry Pi. Para un robot de verdad eso es poco: quiero control de velocidad, lectura de sensores, una logica de control en Python y la posibilidad de integrarlo con modelos de IA.</p>
 <p>El primer intento fue lo esperado. Un adaptador BLE, un escaneo y a ver que aparece. El receptor no repndió. No se anuncia, no ofrece servicios, no acepta conexiones. La aplicacion del movil tampoco parece conectarse a nada, porque en realidad no lo hace.</p>

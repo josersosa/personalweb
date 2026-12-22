@@ -87,9 +87,9 @@ knitr::include_graphics("images/gradio_01.png")
 # ```
 
 # o con fecha:
-distill::create_post(title = "Controlando el Mould King 6.0 module desde Python",
+distill::create_post(title = "De un contro1lador en Python a un agente de IA: un servidor MCP para el Mould King 6.0",
                      author = "José R Sosa",
-                     date = "2026-12-13",
+                     date = "2026-12-23",
                      date_prefix = TRUE,
                      draft = FALSE)
 rmarkdown::render_site(input = here::here())

@@ -1,0 +1,196 @@
+---
+title: "De un controlador en Python a un agente de IA: un servidor MCP para el Mould King 6.0"
+description: |
+  En el post anterior vimos el controlador en Python que construia las tramas para el receptor Mould King 6.0 y las lanzaba por un socket HCI en Linux. La idea era poder contruir robots programado en Python. Ahora el proposito es dejar que un agente de IA como opencode, Hermes o cualquier cliente compatible con MCP pueda pedirle cosas al robot.
+author:
+  - name: José R Sosa
+    url: https://example.com/josersosa
+date: 2026-12-23
+output:
+  distill::distill_article:
+    toc: true
+    toc_depth: 3
+    self_contained: false
+#    toc_float: false
+categories:
+  - Python
+  - Robotic
+  - GenAI
+  - Agentic AI
+  - MCP
+  - HomeLab
+preview: ../../images/simulacion-dalton.png
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = FALSE)
+```
+
+## Introducción
+
+Aqui se presenta un problema distinto: el agente no ejecuta scripts, sino que habla un protocolo. Veremos el proceso de construir un servidor MCP, las decisiones de diseño que tomé y lo que todavia falta por medir en el dispositivo. Al final muestro un video que estoy preparando con el receptor y motores moviendose.
+El repositorio ya cuenta con cuatro partes: el codec del protocolo, la logica de cambios de velocidad graduales (rampas) y mezclas, el emisor HCI y un par de scripts de demostracion. Lo importante no es anadir más Bluetooth, sino envolver lo que ya existe con una capa que fuera segura para un agente.
+
+<aside>
+
+| | |
+| --- | --- |
+| **Arnés** | opencode 1.19.5 |
+| **Modelo** | DeepSeek V4.1 Flash |
+| **Lenguaje** | Python 3.11.2 |
+| **Sistema operativo** | Debian 12 bookworm |
+| **Infraestructura** | aarch64, Radxa Rock 5T |
+
+</aside>
+
+La restricción principal es física, el anuncio BLE vive en el controlador, no en el proceso. Si el programa muere de golpe, el adaptador puede seguir emitiendo el ultimo valor hasta que el receptor pierda la senal, y el failsafe del receptor son unos dos segundos. Ademas, solo un proceso puede ser dueno de `hci0` al mismo tiempo. Con esas dos condiciones, la arquitectura queda más clara.
+
+
+
+## Que es MCP en la práctica
+
+MCP ([Model Context Protocol](https://github.com/modelcontextprotocol)) es JSON-RPC 2.0 con un pequeno conjunto de metodos: `initialize`, `tools/list` y `tools/call`, más notificaciones como `notifications/initialized`. El cliente y el servidor intercambian mensajes JSON; el servidor declara herramientas con su descripcion y su esquema JSON.
+No hace falta instalar el SDK oficial, el subconjunto que necesita un servidor de herramientas cabe en la biblioteca estandar de Python, y en este proyecto
+buscamos no anadir dependencias innecesarias para manteenrlo lo mas simple posible.
+
+El transporte puede ser stdio, donde el cliente lanza el servidor como subproceso y habla por las lineas de entrada y salida, o Streamable HTTP, con un unico endpoint `/mcp` que recibe peticiones POST y devuelve JSON. Para que opencode local, o el Arnes que escojamos puedan usar el mismo robot, la pieza central será un servidor HTTP en la Radxa. Para los clientes que solo entienden stdio se añade un puente:
+lanza el cliente, habla stdio con el y reenvia cada mensaje al servidor HTTP
+con el token. Así nunca habrá dos procesos peleando por la radio.
+
+En opencode 1.19.6 el servidor se configura como remoto, con `oauth: false`, una cabecera `Authorization: Bearer` y `"protocol": "legacy"`. La version moderna de CP, la 2026-07-28, elimina el handshake `initialize` y lleva la version en `_meta` en cada peticion, ademas de exigir `server/discover`. Un servidor de doble era atiende clientes antiguos y modernos en el mismo endpoint. Para la primera version basta el camino clasico; la doble era implica mantener dos caminos de protocolo y sus errores de version, y queda como mejora futura.
+
+## La arquitectura
+
+El flujo queda asi:
+
+```mermaid
+flowchart LR
+    subgraph Clientes [Clientes MCP]
+        LOCAL["opencode local"]
+        REMOTE["opencode / Hermes en LAN"]
+        STDIO["Cliente solo stdio"]
+    end
+
+    subgraph Servicio [Radxa / Raspberry - un solo proceso dueno de hci0]
+        HTTP["mk6_mcp.pyHTTP /mcptoken, Origin, TLS opcional"]
+        BRIDGE["mk6_mcp_stdio.pypuente stdio -> HTTP"]
+        CORE["mcp_core.pyJSON-RPC y herramientas"]
+        CTRL["mk6_controller.pyarmado, slot, lease, movimiento"]
+        CODEC["mk6_protocol.pytramas MK6.0 y estado"]
+        MOTION["motion.pyrampas y mezclas"]
+        HCI["linux_hci.pyHCI en crudo"]
+    end
+
+    subgraph Radio [Enlace BLE]
+        ADV["hci0advertising no conectable"]
+        RX["Receptor MK6.0canales A..F"]
+    end
+
+    LOCAL -->|"HTTP POST /mcpBearer token"| HTTP
+    REMOTE -->|"HTTP POST /mcpBearer token"| HTTP
+    STDIO -->|"stdio JSON-RPC"| BRIDGE
+    BRIDGE -->|"HTTP POST /mcpBearer token"| HTTP
+    HTTP --> CORE
+    CORE --> CTRL
+    CTRL --> CODEC
+    CTRL --> MOTION
+    CTRL --> HCI
+    HCI -->|"datos fabricante 0xFFF0"| ADV
+    ADV -->|"sin GATT ni pairing"| RX
+    CTRL -.->|"sin telemetriafailsafe ~2 s"| RX
+```
+
+El transporte recomendado es HTTP. `mk6_mcp.py --transport stdio` sirve para un cliente local directo, y `mk6_mcp_stdio.py` permite reutilizar el mismo servicio HTTP desde un cliente que solo habla stdio.
+
+`mk6_controller.py` es el corazon. Mantiene el estado de la sesion, el slot,
+los seis canales, el lock de la radio y el hilo que vigila la inactividad. `mcp_core.py` solo traduce JSON-RPC a llamadas del controlador; no sabe de HTTP ni de sockets. `mk6_mcp.py` aporta los transportes, el token, la validacion de origen, TLS opcional y los logs a stderr, nunca a stdout para no ensuciar el protocolo. `mk6_mcp_stdio.py` es el puente para clientes que no salen de stdio.
+
+## Las herramientas
+
+La primera version expone siete herramientas:
+
+- `mk6_status`: lectura pura del estado, la radio, la sesion, los canales y el ultimo error.
+- `mk6_arm`: arma la sesion y reinicia el temporizador de inactividad. Sin armar no se mueve nada.
+- `mk6_connect`: emite la trama de conexion, espera la ventana indicada para encender el receptor y deja un mando neutral activo.
+- `mk6_move`: mueve los canales A a F con duracion acotada y rampa opcional.
+- `mk6_drive`: atajo de gas y giro para orugas en los canales A y B.
+- `mk6_stop`: parada inmediata a cero, interrumpe un movimiento en curso.
+- `mk6_disarm`: para, deja un instante el mando neutral, desactiva el anuncio, desarma y libera la radio.
+
+La sesion se libera sola tras un tiempo de inactividad configurable, 120 segundos por defecto, y `mk6_disarm` permite cerrarla a mano en cualquier momento. En la versión 1 hay un solo dispositivo activo (slot): para cambiar de receptor hay que desarmar y volver a conectar. Es una limitacion consciente; atender tres receptores a la vez exige multiplexar tramas en el tiempo y merece sus propias pruebas.
+
+## Bloqueante o asincrono
+
+Una de los temas del diseno fue como representar un movimiento. La opcion asincrona es un `start_motion` que arranca un hilo y responde al instante, seguido de refrescos periodicos y un `stop_motion`. Permite trayectorias continuas y control a mas frecuencia, pero deja un estado de movimiento vivo entre llamadas: si el agente se olvida de refrescar o de parar, el robot sigue; aparecen carreras entre el refresco y la parada.
+
+La opcion elegida es bloqueante y temporizada: `mk6_move` ejecuta el bucle a 20 Hz, aplica la rampa, mantiene el valor durante `duration_ms` y vuelve a punto muerto antes de responder. La duracion maxima, 5000 milisegundos por defecto, acota el peor caso. Si otro cliente llama a `mk6_stop`, se activa un evento que despierta el bucle, se escribe neutral y se espera la parada; si llega otro movimiento mientras hay uno activo, devuelve `busy`. Para un agente conversacional que lanza maniobras cortas es mas predecible y mucho mas dificil de dejar desatendido. Si mas adelante hace falta control continuo, la API asincrona puede convivir como herramientas separadas.
+
+## Seguridad en la red local
+
+El servidor escucha por defecto en `127.0.0.1:8765` y exige un token Bearer para HTTP. El token se guarda en un `.env` en la raiz del proyecto y dejo una plantilla `env.example`. Para abrir la LAN se cambia el host a `0.0.0.0`, se abre el puerto solo para la subred y se usa el token. Un instalador systemd puede anadir una regla de ufw limitada a la red local si detecta que el firewall esta activo.
+
+Ademas hay validacion de `Origin` para evitar ataques de DNS rebinding desde un navegador, limite de tamano de cuerpo, version de protocolo comprobada y TLS opcional con la biblioteca estandar. Sin TLS el token viaja en claro: sirve para una LAN confiable pero no para Internet (Ojo, que el servidor mueve motores fisicos).
+
+## El skill del agente
+
+Que el agente tenga herramientas no significa que sepa usarlas con cuidado. Por eso el repositorio incluye un skill inicial, `mk6-mcp`, con el flujo seguro: `mk6_status`, receptor encendido en el slot correcto, `mk6_arm`, `mk6_connect`, prueba corta con valor bajo, `mk6_stop` ante cualquier duda y `mk6_disarm` al terminar. Tambien repite las reglas que no estan en el codigo:
+
+- ruedas en el aire en las primeras pruebas,
+  
+- interruptor fisico a mano,
+  
+- no lanzar los scripts `--live` mientras el servicio posee la radio, y
+  
+- recordar que no hay telemetria ni acuse.
+  
+
+El servidor envia ademas unas instrucciones breves en el `initialize`, para que los clientes que no cargan skills reciban el mismo aviso de seguridad. La fuente del skill `mk6-mcp` esta versionada en el propio repositorio, en `skills/mk6-mcp/SKILL.md`, junto a las otras dos skills del proyecto, `mk6-live-test` y `mk6-protocol`, para que se respalden al clonar el codigo.
+
+## Pruebas y resultados
+
+La suite paso de 29 a 70 pruebas, todas sin radio y sin root. Las nuevas usan
+un emisor falso que guarda los paquetes: comprueban que la primera trama es la
+de conexion, que cada movimiento termina en `80 80 80 80 80 80`, que `stop`
+corta un movimiento largo, que el auto-release desarma por inactividad, que
+HTTP devuelve 401 sin token, 403 con origen raro, 413 si el cuerpo es
+demasiado grande, y que el puente stdio reenvia bien las peticiones.
+
+LLuego hice la prueba real del servicio: conectar el receptor, mover motores y comprobar la parada desde la interfaz MCP. Eso se ve en el video
+
+## Próximos pasos
+
+Quedan tres mejoras claras.
+
+- La primera es un worker watchdog, es decir, un proceso hijo que posee la radio y detecta cuando el servidor MCP muere, para poner neutral y parar el anuncio incluso cuando ocurra una caida brusca.
+  
+- La segunda es la doble era MCP para hablar tambien la revision 2026-07-28 sin depender de `legacy`.
+  
+- La tercera es el soporte de varios slots o dispositivos, turnando tramas para para cada uno de los receptores.
+  
+
+Mientras tanto, el servicio ya permite lo que buscaba, pedirle a un agente de IA que mueva un motor la misma Radxa o desde otro equipo de la casa. Aqui el resultado envideo de una de las pruebas:
+
+[Agente de IA para el control de motores - un servidor MCP para robótica - YouTube](https://youtu.be/Sjd_cDHPDuw)
+
+<div class="embed-container">
+  <iframe
+    src="https://www.youtube.com/embed/Sjd_cDHPDuw"
+    width="700"
+    height="480"
+    frameborder="0"
+    allowfullscreen="">
+  </iframe>
+</div>
+
+Si te interesa el protocolo, en el articulo anterior esta explicado paso a paso. El codigo, la documentacion tecnica y el skill estan al final. Si pruebas el MCP con otro cliente o encuentras una revision del receptor que se comporte distinto, escribeme.
+
+---
+
+## Referencias
+
+- Primer articulo: [Controlando el Mould King 6.0 module desde Python](https://josersosa.netlify.app/posts/2026-12-14-controlando-el-mould-king-60-module-desde-python/).
+- Model Context Protocol ([MCP](https://github.com/modelcontextprotocol)) 
+- Open directory and leaderboard for AI agent skills([skills.sh](https://www.skills.sh/))
+
+
+
