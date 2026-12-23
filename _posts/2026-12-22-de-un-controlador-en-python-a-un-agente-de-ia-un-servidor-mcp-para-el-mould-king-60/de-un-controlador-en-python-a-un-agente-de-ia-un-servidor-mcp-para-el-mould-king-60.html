@@ -113,7 +113,7 @@ code span.wa { color: #5e5e5e; font-style: italic; } /* Warning */
   <!--radix_placeholder_rmarkdown_metadata-->
 
   <script type="text/json" id="radix-rmarkdown-metadata">
-  {"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["title","description","author","date","output","categories","preview"]}},"value":[{"type":"character","attributes":{},"value":["De un controlador en Python a un agente de IA: un servidor MCP para el Mould King 6.0"]},{"type":"character","attributes":{},"value":["En el post anterior vimos el controlador en Python que construia las tramas para el receptor Mould King 6.0 y las lanzaba por un socket HCI en Linux. La idea era poder contruir robots programado en Python. Ahora el proposito es dejar que un agente de IA como opencode, Hermes o cualquier cliente compatible con MCP pueda pedirle cosas al robot.\n"]},{"type":"list","attributes":{},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","url"]}},"value":[{"type":"character","attributes":{},"value":["José R Sosa"]},{"type":"character","attributes":{},"value":["https://example.com/josersosa"]}]}]},{"type":"character","attributes":{},"value":["2026-12-23"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["distill::distill_article"]}},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["toc","toc_depth","self_contained"]}},"value":[{"type":"logical","attributes":{},"value":[true]},{"type":"integer","attributes":{},"value":[3]},{"type":"logical","attributes":{},"value":[false]}]}]},{"type":"character","attributes":{},"value":["Python","Robotic","GenAI","Agentic AI","MCP","HomeLab"]},{"type":"character","attributes":{},"value":["../../images/simulacion-dalton.png"]}]}
+  {"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["title","description","author","date","output","categories","preview","draft"]}},"value":[{"type":"character","attributes":{},"value":["De un controlador en Python a un agente de IA: un servidor MCP para el Mould King 6.0"]},{"type":"character","attributes":{},"value":["En el post anterior vimos el controlador en Python que construia las tramas para el receptor Mould King 6.0 y las lanzaba por un socket HCI en Linux. La idea era poder contruir robots programado en Python. Ahora el proposito es dejar que un agente de IA como opencode, Hermes o cualquier cliente compatible con MCP pueda pedirle cosas al robot.\n"]},{"type":"list","attributes":{},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["name","url"]}},"value":[{"type":"character","attributes":{},"value":["José R Sosa"]},{"type":"character","attributes":{},"value":["https://example.com/josersosa"]}]}]},{"type":"character","attributes":{},"value":["2026-12-23"]},{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["distill::distill_article"]}},"value":[{"type":"list","attributes":{"names":{"type":"character","attributes":{},"value":["toc","toc_depth","self_contained"]}},"value":[{"type":"logical","attributes":{},"value":[true]},{"type":"integer","attributes":{},"value":[3]},{"type":"logical","attributes":{},"value":[false]}]}]},{"type":"character","attributes":{},"value":["Python","Robotic","GenAI","Agentic AI","MCP","HomeLab"]},{"type":"character","attributes":{},"value":["../../images/robotics/mk6_mcp_image.jpg"]},{"type":"logical","attributes":{},"value":[false]}]}
   </script>
   <!--/radix_placeholder_rmarkdown_metadata-->
   
@@ -1584,40 +1584,7 @@ con el token. Así nunca habrá dos procesos peleando por la radio.</p>
 <p>En opencode 1.19.6 el servidor se configura como remoto, con <code>oauth: false</code>, una cabecera <code>Authorization: Bearer</code> y <code>"protocol": "legacy"</code>. La version moderna de CP, la 2026-07-28, elimina el handshake <code>initialize</code> y lleva la version en <code>_meta</code> en cada peticion, ademas de exigir <code>server/discover</code>. Un servidor de doble era atiende clientes antiguos y modernos en el mismo endpoint. Para la primera version basta el camino clasico; la doble era implica mantener dos caminos de protocolo y sus errores de version, y queda como mejora futura.</p>
 <h2 id="la-arquitectura">La arquitectura</h2>
 <p>El flujo queda asi:</p>
-<pre class="mermaid"><code>flowchart LR
-    subgraph Clientes [Clientes MCP]
-        LOCAL[&quot;opencode local&quot;]
-        REMOTE[&quot;opencode / Hermes en LAN&quot;]
-        STDIO[&quot;Cliente solo stdio&quot;]
-    end
-
-    subgraph Servicio [Radxa / Raspberry - un solo proceso dueno de hci0]
-        HTTP[&quot;mk6_mcp.pyHTTP /mcptoken, Origin, TLS opcional&quot;]
-        BRIDGE[&quot;mk6_mcp_stdio.pypuente stdio -&gt; HTTP&quot;]
-        CORE[&quot;mcp_core.pyJSON-RPC y herramientas&quot;]
-        CTRL[&quot;mk6_controller.pyarmado, slot, lease, movimiento&quot;]
-        CODEC[&quot;mk6_protocol.pytramas MK6.0 y estado&quot;]
-        MOTION[&quot;motion.pyrampas y mezclas&quot;]
-        HCI[&quot;linux_hci.pyHCI en crudo&quot;]
-    end
-
-    subgraph Radio [Enlace BLE]
-        ADV[&quot;hci0advertising no conectable&quot;]
-        RX[&quot;Receptor MK6.0canales A..F&quot;]
-    end
-
-    LOCAL --&gt;|&quot;HTTP POST /mcpBearer token&quot;| HTTP
-    REMOTE --&gt;|&quot;HTTP POST /mcpBearer token&quot;| HTTP
-    STDIO --&gt;|&quot;stdio JSON-RPC&quot;| BRIDGE
-    BRIDGE --&gt;|&quot;HTTP POST /mcpBearer token&quot;| HTTP
-    HTTP --&gt; CORE
-    CORE --&gt; CTRL
-    CTRL --&gt; CODEC
-    CTRL --&gt; MOTION
-    CTRL --&gt; HCI
-    HCI --&gt;|&quot;datos fabricante 0xFFF0&quot;| ADV
-    ADV --&gt;|&quot;sin GATT ni pairing&quot;| RX
-    CTRL -.-&gt;|&quot;sin telemetriafailsafe ~2 s&quot;| RX</code></pre>
+<p><img src="../../images/robotics/mk6_mcp_architecture.png" /></p>
 <p>El transporte recomendado es HTTP. <code>mk6_mcp.py --transport stdio</code> sirve para un cliente local directo, y <code>mk6_mcp_stdio.py</code> permite reutilizar el mismo servicio HTTP desde un cliente que solo habla stdio.</p>
 <p><code>mk6_controller.py</code> es el corazon. Mantiene el estado de la sesion, el slot,
 los seis canales, el lock de la radio y el hilo que vigila la inactividad. <code>mcp_core.py</code> solo traduce JSON-RPC a llamadas del controlador; no sabe de HTTP ni de sockets. <code>mk6_mcp.py</code> aporta los transportes, el token, la validacion de origen, TLS opcional y los logs a stderr, nunca a stdout para no ensuciar el protocolo. <code>mk6_mcp_stdio.py</code> es el puente para clientes que no salen de stdio.</p>
@@ -1682,7 +1649,7 @@ demasiado grande, y que el puente stdio reenvia bien las peticiones.</p>
 <li>Model Context Protocol (<a href="https://github.com/modelcontextprotocol">MCP</a>)</li>
 <li>Open directory and leaderboard for AI agent skills(<a href="https://www.skills.sh/">skills.sh</a>)</li>
 </ul>
-<div class="sourceCode" id="cb2"><pre class="sourceCode r distill-force-highlighting-css"><code class="sourceCode r"></code></pre></div>
+<div class="sourceCode" id="cb1"><pre class="sourceCode r distill-force-highlighting-css"><code class="sourceCode r"></code></pre></div>
 <!--radix_placeholder_article_footer-->
 <!--/radix_placeholder_article_footer-->
 </div>

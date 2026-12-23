@@ -19,7 +19,8 @@ categories:
   - Agentic AI
   - MCP
   - HomeLab
-preview: ../../images/simulacion-dalton.png
+preview: ../../images/robotics/mk6_mcp_image.jpg
+draft: false
 ---
 
 ```{r setup, include=FALSE}
@@ -63,42 +64,7 @@ En opencode 1.19.6 el servidor se configura como remoto, con `oauth: false`, una
 
 El flujo queda asi:
 
-```mermaid
-flowchart LR
-    subgraph Clientes [Clientes MCP]
-        LOCAL["opencode local"]
-        REMOTE["opencode / Hermes en LAN"]
-        STDIO["Cliente solo stdio"]
-    end
-
-    subgraph Servicio [Radxa / Raspberry - un solo proceso dueno de hci0]
-        HTTP["mk6_mcp.pyHTTP /mcptoken, Origin, TLS opcional"]
-        BRIDGE["mk6_mcp_stdio.pypuente stdio -> HTTP"]
-        CORE["mcp_core.pyJSON-RPC y herramientas"]
-        CTRL["mk6_controller.pyarmado, slot, lease, movimiento"]
-        CODEC["mk6_protocol.pytramas MK6.0 y estado"]
-        MOTION["motion.pyrampas y mezclas"]
-        HCI["linux_hci.pyHCI en crudo"]
-    end
-
-    subgraph Radio [Enlace BLE]
-        ADV["hci0advertising no conectable"]
-        RX["Receptor MK6.0canales A..F"]
-    end
-
-    LOCAL -->|"HTTP POST /mcpBearer token"| HTTP
-    REMOTE -->|"HTTP POST /mcpBearer token"| HTTP
-    STDIO -->|"stdio JSON-RPC"| BRIDGE
-    BRIDGE -->|"HTTP POST /mcpBearer token"| HTTP
-    HTTP --> CORE
-    CORE --> CTRL
-    CTRL --> CODEC
-    CTRL --> MOTION
-    CTRL --> HCI
-    HCI -->|"datos fabricante 0xFFF0"| ADV
-    ADV -->|"sin GATT ni pairing"| RX
-    CTRL -.->|"sin telemetriafailsafe ~2 s"| RX
-```
+![](../../images/robotics/mk6_mcp_architecture.png)
 
 El transporte recomendado es HTTP. `mk6_mcp.py --transport stdio` sirve para un cliente local directo, y `mk6_mcp_stdio.py` permite reutilizar el mismo servicio HTTP desde un cliente que solo habla stdio.
 
